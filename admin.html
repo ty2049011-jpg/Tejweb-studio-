@@ -38,7 +38,7 @@ main{padding:20px 16px;max-width:1180px;width:100%;margin:0 auto}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500;font-size:.8rem}
 tr[data-id]{cursor:pointer}tr[data-id]:hover{background:rgba(139,92,246,.1)}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:.78rem}
-.st-new{border-color:var(--b);color:var(--b)}.st-converted,.st-completed,.st-paid{border-color:var(--ok);color:var(--ok)}.st-rejected,.st-refunded{border-color:var(--err);color:var(--err)}.st-archived{color:var(--mut)}
+.st-new{border-color:var(--b);color:var(--b)}.st-converted,.st-completed,.st-paid{border-color:var(--ok);color:var(--ok)}.st-approved{border-color:var(--ok);color:var(--ok)}.st-pending{border-color:var(--warn);color:var(--warn)}.st-rejected,.st-refunded{border-color:var(--err);color:var(--err)}.st-archived{color:var(--mut)}
 .empty,.load,.error{padding:36px;text-align:center}.error{color:var(--err)}
 dialog{background:#0d0d14;color:var(--fg);border:1px solid var(--line);border-radius:20px;padding:22px;width:calc(100% - 24px);max-width:560px;max-height:90vh}
 dialog::backdrop{background:rgba(0,0,0,.72)}
@@ -92,7 +92,7 @@ async function enter(u){
  if(error){await sb.auth.signOut();showLogin("Signed in, but administrator access could not be verified ("+error.message+"). Check your connection and that the database migration is applied.");return}
  if(!data){await sb.auth.signOut();showLogin("This account is signed in but is not an authorized administrator. Ask the studio owner to grant access.");return}
  $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#who").textContent=u.email;
- $("#tabs").innerHTML=[["dash","Dashboard"],["inq","Inquiries"],["cli","Clients"],["pro","Projects"],["pay","Payments"],["port","Portfolio"],["cfg","Content"]].map(([k,l])=>`<button class="tab" data-v="${k}">${l}</button>`).join("");
+ $("#tabs").innerHTML=[["dash","Dashboard"],["inq","Inquiries"],["cli","Clients"],["pro","Projects"],["pay","Payments"],["port","Portfolio"],["rev","Reviews"],["cfg","Content"]].map(([k,l])=>`<button class="tab" data-v="${k}">${l}</button>`).join("");
  go(view);
 }
 $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lb");b.disabled=true;$("#lm").textContent="";
@@ -103,7 +103,7 @@ $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lb");b.disabled=true;
 $("#lo").onclick=()=>sb.auth.signOut();
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-v]");b&&go(b.dataset.v)};
 function go(v){view=v;document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));
- state('<div class="load">Loading…</div>');({dash:vDash,inq:vInq,cli:vCli,pro:vPro,pay:vPay,cfg:vCfg,port:vPort})[v]().catch(fail)}
+ state('<div class="load">Loading…</div>');({dash:vDash,inq:vInq,cli:vCli,pro:vPro,pay:vPay,cfg:vCfg,port:vPort,rev:vRev})[v]().catch(fail)}
 
 /* ---------- Generic form dialog ---------- */
 function form(title,fields,vals,save,extra=""){
@@ -229,6 +229,28 @@ function portForm(p){const edit=!!p.id,v={...p,technologies:(p.technologies||[])
   if(error)return error;if(o.image_file&&p.image_url)rmImg(p.image_url);vPort()},
   edit?'<button type="button" class="btn dng" id="g_d">Delete</button>':"");
  const d=$("#g_d");if(d)d.onclick=async()=>{if(!confirm('Delete "'+p.title+'" permanently? This cannot be undone.'))return;const {error}=await sb.from("portfolio_projects").delete().eq("id",p.id);if(error)return toast(error.message,1);await rmImg(p.image_url);$("#dlg").close();toast("Project deleted");vPort()}}
+
+/* ---------- Reviews (table reviews; public sees approved rows only, enforced by RLS) ---------- */
+const RS=["pending","approved","rejected"],stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+async function vRev(){
+ const {data,error}=await sb.from("reviews").select("*").order("created_at",{ascending:false});if(error)return fail(error);C.rev=data;
+ const np=data.filter(r=>r.status==="pending").length;
+ state(`<h2>Reviews</h2><div class="bar"><div class="f"><select id="rs" aria-label="Status"><option value="">All (${data.length})</option>${RS.map(x=>`<option value="${x}"${x==="pending"&&np?" selected":""}>${lbl(x)}</option>`).join("")}</select></div><button class="btn pri" id="ra">Add review</button></div><p style="margin-bottom:12px">${np?`<b style="color:var(--warn)">${np} review${np>1?"s":""} waiting for approval.</b> `:""}Only <b>approved</b> reviews appear on the public website. Reviewer emails are private.</p><div class="glass tw" id="rt"></div>`);
+ $("#rs").onchange=drawRev;$("#ra").onclick=()=>revForm({});drawRev();
+}
+function drawRev(){const st=$("#rs").value,r=C.rev.filter(x=>!st||x.status===st);
+ $("#rt").innerHTML=r.length?`<table><thead><tr><th>Rating</th><th>Reviewer</th><th>Review</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x=>`<tr data-id="${x.id}"><td style="color:#f5c542;white-space:nowrap" aria-label="${x.rating} out of 5">${stars(x.rating)}</td><td><b>${esc(x.name)}</b>${x.role?"<br>"+esc(x.role):""}<br><span style="color:var(--mut)">${esc(x.email)}${x.source==="admin"?" · added by you":""}</span></td><td>${esc(x.body.length>140?x.body.slice(0,140)+"…":x.body)}<br><span style="color:var(--mut)">${dt(x.created_at)}</span></td><td>${badge(x.status)}</td><td style="white-space:nowrap">${x.status!=="approved"?`<button class="btn" data-st="approved" data-id="${x.id}">Approve</button> `:""}${x.status!=="rejected"?`<button class="btn" data-st="rejected" data-id="${x.id}">Reject</button>`:""}</td></tr>`).join("")}</tbody></table>`:'<div class="empty"><h3>No reviews here</h3><p>New reviews from visitors will appear for approval.</p></div>';
+ $("#rt").onclick=async e=>{const b=e.target.closest("[data-st]");
+  if(b){b.disabled=true;const {error}=await sb.from("reviews").update({status:b.dataset.st}).eq("id",b.dataset.id);if(error){toast(error.message,1);b.disabled=false;return}toast(b.dataset.st==="approved"?"Approved: now visible on the website":"Rejected");return vRev()}
+  const t=e.target.closest("tr[data-id]");t&&revForm(C.rev.find(x=>x.id===t.dataset.id))}}
+function revForm(r){const edit=!!r.id;
+ form(edit?"Edit review":"Add review",[["name","Reviewer name","text",0,1],["role","Business or role","text"],["rating","Rating","select",[5,4,3,2,1].map(n=>[n,n+" - "+stars(n)]),1],["body","Review text (10 to 1000 characters)","area",0,1],["email","Email (private, optional)","email"],["status","Status","select",RS.map(x=>[x,lbl(x)]),1]],{status:"approved",rating:5,...r},async o=>{
+  if(o.body.length<10||o.body.length>1000)return{message:"Review text must be 10 to 1000 characters."};
+  const row={name:o.name,role:o.role,rating:+o.rating,body:o.body,email:o.email,status:o.status};
+  const {error}=edit?await sb.from("reviews").update(row).eq("id",r.id):await sb.from("reviews").insert({...row,source:"admin"});
+  if(error)return error;vRev()},
+  edit?'<button type="button" class="btn dng" id="g_d">Delete</button>':"");
+ const d=$("#g_d");if(d)d.onclick=async()=>{if(!confirm("Delete this review permanently? This cannot be undone."))return;const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error)return toast(error.message,1);$("#dlg").close();toast("Review deleted");vRev()}}
 
 /* ---------- Content / pricing editor (writes site_config; admin-only by RLS) ---------- */
 async function vCfg(){

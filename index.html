@@ -221,7 +221,20 @@ details.glass{padding:16px 20px;margin-bottom:10px}summary{cursor:pointer;font-w
 <p class="note">Placeholder bio. Edit this text in the page source for now. No qualifications or client results are claimed here.</p></div>
 </div></section>
 
-<section id="testi" class="hide"><div class="wrap"><div class="head"><h2>What clients say</h2></div><div class="svc" id="tl"></div></div></section>
+<section id="reviews"><div class="wrap">
+<div class="head"><h2>Client reviews</h2><p>Reviews are sent by visitors and published only after the studio approves them.</p></div>
+<p id="rvsum" class="note" style="margin:0 0 16px" aria-live="polite"></p><div class="svc" id="rvlist" aria-live="polite"></div>
+<details class="glass" style="padding:18px 22px;margin-top:20px"><summary>Write a review</summary>
+<form id="rvf" class="f c2" novalidate style="margin-top:16px">
+<div><label for="rn">Your name *</label><input id="rn" autocomplete="name" maxlength="80"></div>
+<div><label for="rr">Business or role (optional)</label><input id="rr" maxlength="100"></div>
+<div><label for="rg">Rating *</label><select id="rg"><option value="">Select…</option><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Average</option><option value="2">2 - Poor</option><option value="1">1 - Very poor</option></select></div>
+<div><label for="re">Email (optional, never shown publicly)</label><input id="re" type="email" autocomplete="email"></div>
+<div class="full"><label for="rt">Your review * (10 to 1000 characters)</label><textarea id="rt" rows="4" maxlength="1000"></textarea></div>
+<input id="hp3" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<div class="ck full"><input type="checkbox" id="rc"><label for="rc">I agree that my name, rating and review may be published after approval. See the <a href="#/privacy" style="text-decoration:underline">Privacy Policy</a>.</label></div>
+<div class="er full" id="rverr" role="alert"></div><button class="btn pri full" id="rsb">Submit review</button></form></details>
+</div></section>
 <section id="faq"><div class="wrap"><div class="head"><h2>Frequently asked questions</h2><p>Answers are general and can be changed by the studio. Final terms are agreed in your quote.</p></div><div id="fl"></div></div></section>
 <section id="contact"><div class="wrap two">
 <div><h2>Let's talk about your website</h2><p style="margin-top:14px">Prefer a detailed brief? Use the project form. For quick questions, reach out directly.</p>
@@ -307,6 +320,28 @@ $("#pg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;const p=P
 $("#dx").onclick=()=>$("#dlg").close();
 draw();
 
+/* ---- Reviews (approved only, from Supabase) ---- */
+let REVIEWS=[],rvState="loading";
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+function drawReviews(){
+ const l=$("#rvlist"),m=$("#rvsum");
+ if(rvState==="loading"){l.innerHTML='<div class="glass empty">Loading reviews…</div>';m.textContent="";return}
+ if(rvState==="error"){l.innerHTML='<div class="glass empty">Reviews could not be loaded. Please refresh the page.</div>';m.textContent="";return}
+ if(!REVIEWS.length){m.textContent="";l.innerHTML='<div class="glass empty"><h3>No reviews yet</h3><p style="margin-top:8px">Worked with Tejweb Studio? Share your experience below.</p></div>';return}
+ const avg=REVIEWS.reduce((a,r)=>a+r.rating,0)/REVIEWS.length;
+ m.innerHTML=`<b style="color:var(--fg);font-size:1.1rem">${avg.toFixed(1)} / 5</b> <span aria-hidden="true" style="color:#f5c542">${stars(Math.round(avg))}</span> from ${REVIEWS.length} approved review${REVIEWS.length>1?"s":""}`;
+ l.innerHTML=REVIEWS.slice(0,9).map(r=>`<article class="glass" style="padding:22px"><div style="color:#f5c542" role="img" aria-label="${r.rating} out of 5 stars">${stars(r.rating)}</div><p style="color:var(--fg);margin-top:10px">${esc(r.body)}</p><p style="margin-top:12px"><b style="color:var(--fg)">${esc(r.name)}</b>${r.role?", "+esc(r.role):""}</p></article>`).join("")}
+async function loadReviews(){try{const r=await fetch(SUPABASE_URL+"/rest/v1/reviews?select=id,name,role,rating,body,created_at&status=eq.approved&order=created_at.desc&limit=200",{headers:{apikey:SUPABASE_KEY}});if(!r.ok)throw 0;REVIEWS=await r.json();rvState="ok"}catch(e){rvState="error"}drawReviews()}
+$("#rvf").onsubmit=async e=>{e.preventDefault();const g=i=>$("#"+i).value.trim(),er=$("#rverr");er.textContent="";
+ if($("#hp3").value){er.textContent="We couldn't send this review.";return}
+ const rating=+g("rg"),m=g("rn").length<2?"Please enter your name.":!(rating>=1&&rating<=5)?"Please choose a rating from 1 to 5.":g("rt").length<10?"Please write at least 10 characters.":g("re")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g("re"))?"Enter a valid email or leave it empty.":!$("#rc").checked?"Please accept the privacy notice.":"";
+ if(m){er.textContent=m;return}
+ const b=$("#rsb");b.disabled=true;b.textContent="Sending…";
+ let msg="";try{const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/submit_review",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify({p:{name:g("rn"),role:g("rr"),rating,body:g("rt"),email:g("re")}})});
+  if(!r.ok){const j=await r.json().catch(()=>null);msg=j&&/rate_limited/.test(j.message||"")?"Too many reviews right now. Please try again later.":"We couldn't save your review. Please check your answers and try again."}}catch(x){msg="Network error. Check your connection and try again."}
+ if(msg){er.textContent=msg;b.disabled=false;b.textContent="Submit review";return}
+ $("#rvf").innerHTML='<div class="full" style="text-align:center;padding:16px"><div style="font-size:2.4rem;color:var(--ok)">✓</div><h3>Thank you</h3><p style="margin-top:8px">Your review was received. It will appear on this page after the studio approves it.</p></div>'};
+
 /* ---- Nav ---- */
 const hd=$("#hd"),bg=$("#bg"),mn=$("#mn");
 addEventListener("scroll",()=>hd.classList.toggle("sc",scrollY>20),{passive:true});
@@ -326,8 +361,6 @@ function renderDyn(){
   pe.innerHTML=P.plans.map(p=>`<article class="glass plan${p.popular?" pop":""}"><h3>${esc(p.name)}</h3><p>${esc(p.tag||"")}</p><div class="price">Starting at <b>${inr(p.price)}</b></div><ul class="bl">${["pages","delivery","revisions","support"].filter(k=>p[k]).map(k=>`<li><b>${lbl2(k)}:</b> ${esc(p[k])}</li>`).join("")}${p.includes.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><button class="btn pri" data-plan="${esc(p.name)}">Choose Plan</button></article>`).join("")+'<article class="glass plan"><h3>AI Website and SaaS</h3><p>Custom quotation</p><div class="price"><b>Custom</b>priced per project</div><ul class="bl"><li>Scope agreed before work starts</li><li>Quoted after reviewing your requirements</li></ul><button class="btn pri" data-plan="Custom Quote" data-type="AI Website / SaaS">Request a Quote</button></article>'}
  const F=CFG.faqs&&CFG.faqs.length?CFG.faqs.map(x=>[x.q,x.a]):FAQ_DEFAULT;
  $("#fl").innerHTML=F.map(([q,a])=>`<details class="glass"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
- const T=CFG.testimonials||[];$("#testi").classList.toggle("hide",!T.length);
- $("#tl").innerHTML=T.map(t=>`<article class="glass" style="padding:22px"><p style="color:var(--fg)">“${esc(t.text)}”</p><p style="margin-top:12px"><b style="color:var(--fg)">${esc(t.name)}</b>${t.role?", "+esc(t.role):""}</p></article>`).join("");
  const c=CFG.contact||{};
  if(c.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)){$("#emailbox").outerHTML=`<a class="glass" id="emailbox" href="mailto:${esc(c.email)}" style="padding:14px 18px;display:block"><b>Email</b><br><span style="color:var(--mut)">${esc(c.email)}</span></a>`;$("#femail").innerHTML=`<a href="mailto:${esc(c.email)}">Email: ${esc(c.email)}</a>`}
  const so=["instagram","linkedin","github"].filter(k=>/^https:\/\//.test(c[k]||""));
@@ -439,7 +472,7 @@ async function submit(btn){
  const r=await rpc(p);st.sending=false;
  if(r.err){const b=$("#sb");b.disabled=false;b.textContent="Submit Project Inquiry";$("#e_consent").textContent=r.err;return}
  st.ref=r.ref;st.done=true;st.d={};render();scrollTo(0,0)}
-mark("top");route();renderDyn();drawCalc();loadCfg();loadProjects();
+mark("top");route();renderDyn();drawCalc();loadCfg();loadProjects();drawReviews();loadReviews();
 
 </script>
 </body>
