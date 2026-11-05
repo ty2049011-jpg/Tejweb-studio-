@@ -264,6 +264,9 @@ async function vCfg(){
 function cfgCheck(k,v){
  if(k==="pricing"&&!(Array.isArray(v.plans)&&v.plans.every(p=>p.name&&Number.isFinite(p.price)&&p.price>=0&&Array.isArray(p.includes))))return"pricing.plans needs a name, numeric price and an includes list for each plan.";
  if(k==="calculator"&&!(v.types&&v.complexity&&v.addons&&v.maintenance&&Number.isFinite(v.perExtraPage)&&Number.isFinite(v.includedPages)))return"calculator needs types, complexity, addons, maintenance, includedPages and perExtraPage.";
+ if(k==="founder"&&!(typeof v.name==="string"&&typeof v.title==="string"&&typeof v.intro==="string"&&Array.isArray(v.skills)&&Array.isArray(v.technologies)&&(!v.photo_url||/^https:\/\//.test(v.photo_url))))return"founder needs name, title, intro (text), skills and technologies (lists), and photo_url empty or starting with https://";
+ if(k==="contact"&&["instagram","linkedin","youtube","github"].some(x=>v[x]&&!/^https:\/\//.test(v[x])))return"Social links must start with https://";
+ if(k==="contact"&&v.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email))return"Email is not valid.";
  if(k==="faqs"&&!(Array.isArray(v)&&v.every(x=>x.q&&x.a)))return"faqs must be a list of {q, a}.";
  if(k==="testimonials"&&!(Array.isArray(v)&&v.every(x=>x.name&&x.text)))return"testimonials must be a list of {name, role, text}. Only add genuine reviews you have permission to publish.";
  return""}
