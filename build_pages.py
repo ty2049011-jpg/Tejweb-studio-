@@ -1,12 +1,12 @@
-"""Builds the static, crawlable pages + sitemap.xml. Run from the repo root: python3 tools/build_pages.py
+"""Builds the static, crawlable pages + sitemap.xml. Run from the repo root: python3 tools/build_pages.py. Pages are FLAT files (about.html ...) so they can never overwrite index.html when uploaded
 Facts used here come from the owner (name, founder, Kolkata, WhatsApp number, service list). No ratings, addresses or credentials."""
 import json,os,re,html
 D="https://tejwebstudio.online";E=html.escape;TODAY="2026-10-14"
 ORG_ID,PER_ID,WEB_ID=D+"/#org",D+"/#founder",D+"/#website"
 ORG={"@type":["Organization","ProfessionalService"],"@id":ORG_ID,"name":"Tejweb Studio","url":D+"/","description":"Website development studio run by Tejpratap in Kolkata, building business websites, e-commerce stores, healthcare and booking websites, custom web applications and SaaS products.","telephone":"+917595986787","founder":{"@id":PER_ID},"areaServed":{"@type":"City","name":"Kolkata"},"knowsAbout":["Website development","E-commerce website development","Custom web application development","Website maintenance"]}
-PER={"@type":"Person","@id":PER_ID,"name":"Tejpratap","jobTitle":"Founder of Tejweb Studio","worksFor":{"@id":ORG_ID},"url":D+"/about/"}
+PER={"@type":"Person","@id":PER_ID,"name":"Tejpratap","jobTitle":"Founder of Tejweb Studio","worksFor":{"@id":ORG_ID},"url":D+"/about"}
 WEB={"@type":"WebSite","@id":WEB_ID,"url":D+"/","name":"Tejweb Studio","publisher":{"@id":ORG_ID}}
-SERV=[("Business Website Development","/services/business-website-development/"),("E-commerce Website Development","/services/ecommerce-website-development/"),("Hospital & Healthcare Websites",None),("Portfolio Website Development",None),("Booking & Appointment Websites",None),("Custom Web Application Development","/services/custom-web-application-development/"),("SaaS Development",None),("Website Maintenance & Support",None)]
+SERV=[("Business Website Development","/business-website-development"),("E-commerce Website Development","/ecommerce-website-development"),("Hospital & Healthcare Websites",None),("Portfolio Website Development",None),("Booking & Appointment Websites",None),("Custom Web Application Development","/custom-web-application-development"),("SaaS Development",None),("Website Maintenance & Support",None)]
 def ul(a):return "<ul>"+"".join(f"<li>{x}</li>" for x in a)+"</ul>"
 def servlist():return "<ul>"+"".join(f'<li>{"<a href=%s>%s</a>"%(chr(34)+p+chr(34),E(n)) if p else E(n)}</li>' for n,p in SERV)+"</ul>"
 STEPS=["Free consultation","Requirement analysis","UI/UX design","Website development","Testing and quality assurance","Launch and deployment","Ongoing support"]
@@ -48,9 +48,9 @@ P.append(dict(slug="blog/website-cost-factors",title="What Affects the Cost of a
  faqs=[("Is the starting price the final price?","No. Starting prices are a guide. The final price depends on pages, features and integrations and is confirmed in a written quote."),("Are domain and hosting included?","No. Domain and hosting are separate costs and are not included in the starting prices.")],
  rel=["business-website-development","ecommerce-website-development","website-developer-kolkata"]))
 CSS=re.sub(r"\s+"," ",open("tools/page.css").read())
-NAMES={p["slug"].split("/")[-1]:(p["crumb"],"/"+p["slug"]+"/") for p in P}
+NAMES={p["slug"].split("/")[-1]:(p["crumb"],"/"+p["slug"].split("/")[-1]) for p in P}
 def build(p):
-    url=f"{D}/{p['slug']}/";pid=url+"#webpage"
+    url=f"{D}/{p['slug'].split('/')[-1]}";pid=url+"#webpage"
     page={"@type":p["type"] if p["type"]!="Article" else "WebPage","@id":pid,"url":url,"name":p["title"],"description":p["desc"],"isPartOf":{"@id":WEB_ID},"breadcrumb":{"@id":url+"#crumbs"},"about":{"@id":ORG_ID}}
     g=[ORG,PER,WEB,page,{"@type":"BreadcrumbList","@id":url+"#crumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":D+"/"},{"@type":"ListItem","position":2,"name":p["crumb"],"item":url}]}]
     if p["type"]=="Article":g.append({"@type":"Article","@id":url+"#article","mainEntityOfPage":{"@id":pid},"headline":p["h1"],"description":p["desc"],"author":{"@id":PER_ID},"publisher":{"@id":ORG_ID},"datePublished":TODAY,"dateModified":TODAY,"url":url})
@@ -67,14 +67,14 @@ def build(p):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(p["title"])}"><meta name="twitter:description" content="{E(p["desc"])}"><meta name="twitter:image" content="{D}/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>{CSS}</style>
 <script type="application/ld+json">{json.dumps({"@context":"https://schema.org","@graph":g},ensure_ascii=False)}</script></head>
-<body><header><div class="w nav"><a class="logo" href="/"><i aria-hidden="true"></i>Tejweb Studio</a><nav aria-label="Main"><a href="/#services">Services</a><a href="/#portfolio">Portfolio</a><a href="/#pricing">Pricing</a><a href="/about/">About</a><a href="/#contact">Contact</a></nav><a class="btn pri" href="/#/start-project">Start a Project</a></div></header>
-<main><section class="hero"><div class="w"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <span>{E(p["crumb"])}</span></nav><h1>{E(p["h1"])}</h1><p class="lead">{E(p["lead"])}</p>{"<p>By <a href='/about/'>Tejpratap</a>, founder of Tejweb Studio. Published "+TODAY+".</p>" if p["type"]=="Article" else ""}<div class="row"><a class="btn pri" href="/#contact">Get Free Consultation</a><a class="btn" href="/#pricing">See pricing</a></div></div></section>
+<body><header><div class="w nav"><a class="logo" href="/"><i aria-hidden="true"></i>Tejweb Studio</a><nav aria-label="Main"><a href="/#services">Services</a><a href="/#portfolio">Portfolio</a><a href="/#pricing">Pricing</a><a href="/about">About</a><a href="/#contact">Contact</a></nav><a class="btn pri" href="/#/start-project">Start a Project</a></div></header>
+<main><section class="hero"><div class="w"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <span>{E(p["crumb"])}</span></nav><h1>{E(p["h1"])}</h1><p class="lead">{E(p["lead"])}</p>{"<p>By <a href='/about'>Tejpratap</a>, founder of Tejweb Studio. Published "+TODAY+".</p>" if p["type"]=="Article" else ""}<div class="row"><a class="btn pri" href="/#contact">Get Free Consultation</a><a class="btn" href="/#pricing">See pricing</a></div></div></section>
 {p["body"]}
 <section><div class="w"><h2>Frequently asked questions</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q,a in p["faqs"])}</div></section>
 <section><div class="w"><h2>Related pages</h2><div class="rel">{rel}</div></div></section></main>
-<footer><div class="w"><p><a href="/">Home</a><a href="/website-developer-kolkata/">Website Developer in Kolkata</a><a href="/about/">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer></body></html>'''
+<footer><div class="w"><p><a href="/">Home</a><a href="/website-developer-kolkata">Website Developer in Kolkata</a><a href="/about">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer></body></html>'''
 for p in P:
-    os.makedirs(p["slug"],exist_ok=True);open(p["slug"]+"/index.html","w").write(build(p))
-urls=[D+"/"]+[f"{D}/{p['slug']}/" for p in P]
+    open(p["slug"].split("/")[-1]+".html","w").write(build(p))
+urls=[D+"/"]+[f"{D}/{p['slug'].split('/')[-1]}" for p in P]
 open("sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls)+"</urlset>\n")
 print(len(P),"pages written; sitemap has",len(urls),"urls")

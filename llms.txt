@@ -4,12 +4,12 @@
 
 ## Key pages
 - [Home](https://tejwebstudio.online/): services, pricing, development process, FAQ, free consultation form
-- [Website Developer in Kolkata](https://tejwebstudio.online/website-developer-kolkata/): overview of services and how to start
-- [Business Website Development](https://tejwebstudio.online/services/business-website-development/)
-- [E-commerce Website Development](https://tejwebstudio.online/services/ecommerce-website-development/)
-- [Custom Web Application Development](https://tejwebstudio.online/services/custom-web-application-development/)
-- [About Tejpratap and Tejweb Studio](https://tejwebstudio.online/about/)
-- [What affects the cost of a website?](https://tejwebstudio.online/blog/website-cost-factors/)
+- [Website Developer in Kolkata](https://tejwebstudio.online/website-developer-kolkata): overview of services and how to start
+- [Business Website Development](https://tejwebstudio.online/business-website-development)
+- [E-commerce Website Development](https://tejwebstudio.online/ecommerce-website-development)
+- [Custom Web Application Development](https://tejwebstudio.online/custom-web-application-development)
+- [About Tejpratap and Tejweb Studio](https://tejwebstudio.online/about)
+- [What affects the cost of a website?](https://tejwebstudio.online/website-cost-factors)
 
 ## Facts
 - Founder: Tejpratap

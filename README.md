@@ -19,3 +19,8 @@ Only the Supabase URL and publishable key are in the HTML. Never commit a servic
 - `robots.txt` (Googlebot, Bingbot, OAI-SearchBot, GPTBot, PerplexityBot; admin excluded), `llms.txt`, `og-image.png` (simple generated placeholder, replace with a branded 1200x630 image).
 - Checks: `python3 tools/validate.py` (static), `node tools/test_site.js` and `node tools/test_admin.js` (stub-DOM tests, not real-browser tests).
 - Analytics and search tools: see `ANALYTICS-SETUP.md`. Contact, social, founder photo and GA4 ID are set in Admin > Settings.
+
+## DEPLOY: read this first
+- Upload the WHOLE folder in one go (Netlify > Deploys > drag the unzipped folder, or connect a Git repo). Do not upload page files one by one from a phone file manager.
+- `index.html` (home page) must be the only file with that name. All other pages are flat files (`about.html`, `website-developer-kolkata.html`, ...) so they can never overwrite it. `python3 tools/validate.py` fails if this rule is broken.
+- After deploying, open https://tejwebstudio.online/ and view the page source: it must contain `tejweb-build` and show the full home page (hero, services, pricing). Then open /about and /website-developer-kolkata.

@@ -1,8 +1,15 @@
 """Static checks: python3 tools/validate.py (run from repo root)."""
 import re,json,glob,os,sys
 D="https://tejwebstudio.online";bad=[];pages={"index.html":D+"/"}
-for p in glob.glob("**/index.html",recursive=True):
-    if p!="index.html":pages[p]=D+"/"+os.path.dirname(p)+"/"
+for p in glob.glob("*.html"):
+    if p not in ("index.html","admin.html","404.html"):pages[p]=D+"/"+p[:-5]
+# DEPLOY GUARD: a second file called index.html (e.g. in a subfolder) can overwrite the home page when files are uploaded one by one
+idx=[os.path.join(r,f) for r,_,fs in os.walk(".") for f in fs if f=="index.html"]
+if idx!=["./index.html"]:bad.append("there must be exactly one index.html, at the root. Found: "+str(idx))
+if 'name="tejweb-build"' not in open("index.html").read():bad.append("index.html lacks the tejweb-build marker")
+nt=open("netlify.toml").read()
+for p in pages:
+    if p!="index.html" and f'from = "/{p[:-5]}"' not in nt:bad.append("netlify.toml lacks a clean-URL rewrite for "+p)
 titles=[]
 for p,url in pages.items():
     s=open(p).read();body=re.sub(r"<script.*?</script>|<style.*?</style>","",s,flags=re.S)
@@ -42,7 +49,7 @@ for p,url in pages.items():
     for h in re.findall(r'href="(/[^"#?]*)',body):
         if h=="/":continue
         t_=h.lstrip("/")
-        if not(os.path.exists(t_) or os.path.exists(t_.rstrip("/")+"/index.html")):bad.append(f"{p}: broken link {h}")
+        if not(os.path.exists(t_) or os.path.exists(t_+".html") or os.path.exists(t_.rstrip("/")+"/index.html")):bad.append(f"{p}: broken link {h}")
     # same-page hash links resolve (index only)
     if p=="index.html":
         idset=set(re.findall(r'id="([^"]+)"',body));R={"start-project","privacy","terms","refunds"}
