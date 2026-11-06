@@ -1,3 +1,28 @@
+# Tejweb Studio. Public marketing pages may be crawled; the admin login is excluded.
+# Note: robots.txt is advisory. The admin panel is protected by login and database rules, not by this file.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin.html
+
+# ChatGPT search (finds and cites pages in answers)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin.html
+
+# OpenAI model-training crawler. Allowed by default; change to "Disallow: /" if you do not want your content used for training.
+User-agent: GPTBot
+Allow: /
+Disallow: /admin.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin.html
+
 User-agent: *
 Allow: /
 Disallow: /admin.html

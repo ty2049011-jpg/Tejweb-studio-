@@ -1,0 +1,22 @@
+# Tejweb Studio
+
+> Tejweb Studio is a website development studio run by its founder, Tejpratap, in Kolkata, India. It builds business websites, e-commerce stores, hospital and healthcare websites, portfolio websites, booking and appointment websites, custom web applications and SaaS products, and offers website maintenance.
+
+## Key pages
+- [Home](https://tejwebstudio.online/): services, pricing, development process, FAQ, free consultation form
+- [Website Developer in Kolkata](https://tejwebstudio.online/website-developer-kolkata/): overview of services and how to start
+- [Business Website Development](https://tejwebstudio.online/services/business-website-development/)
+- [E-commerce Website Development](https://tejwebstudio.online/services/ecommerce-website-development/)
+- [Custom Web Application Development](https://tejwebstudio.online/services/custom-web-application-development/)
+- [About Tejpratap and Tejweb Studio](https://tejwebstudio.online/about/)
+- [What affects the cost of a website?](https://tejwebstudio.online/blog/website-cost-factors/)
+
+## Facts
+- Founder: Tejpratap
+- Location: Kolkata, India
+- Contact: WhatsApp +91 75959 86787 (https://wa.me/917595986787)
+- Pricing: starting prices are published in the pricing section of the homepage. The final price is confirmed in a written quote. Hosting and domain are not included.
+- Portfolio: real projects are listed on the homepage as they are published. This file does not list any.
+
+## Not for indexing
+- /admin.html is a private admin login.

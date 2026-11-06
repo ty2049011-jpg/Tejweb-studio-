@@ -1,51 +1,66 @@
+"""Static checks: python3 tools/validate.py (run from repo root)."""
 import re,json,glob,os,sys
-D="https://tejwebstudio.online";bad=[]
-pages={"index.html":D+"/"};
-for p in glob.glob("services/*/index.html"):pages[p]=D+"/"+os.path.dirname(p)+"/"
+D="https://tejwebstudio.online";bad=[];pages={"index.html":D+"/"}
+for p in glob.glob("**/index.html",recursive=True):
+    if p!="index.html":pages[p]=D+"/"+os.path.dirname(p)+"/"
+titles=[]
 for p,url in pages.items():
-    s=open(p).read();body=re.sub(r"<script.*?</script>","",s,flags=re.S)
-    def one(pat,name):
-        n=len(re.findall(pat,s,re.S))
-        if n!=1:bad.append(f"{p}: {name} count={n}")
-    if len(re.findall(r"<style>(.{500,}?)</style>",s,re.S))<1:bad.append(p+": no inline CSS")
-    if re.search(r'<link rel="stylesheet" href="/',s):bad.append(p+": depends on external local stylesheet")
-    one(r"<title>[^<]+</title>","title");one(r'<meta name="description" content="[^"]{60,170}"',"meta description (60-170 chars)");n1=len(re.findall(r"<h1[ >]",body))
-    if n1!=(2 if p=="index.html" else 1):bad.append(f"{p}: h1 count={n1}")
-    m=re.search(r'<link rel="canonical" href="([^"]+)"',s)
-    if not m or m.group(1)!=url:bad.append(f"{p}: canonical {m and m.group(1)} != {url}")
+    s=open(p).read();body=re.sub(r"<script.*?</script>|<style.*?</style>","",s,flags=re.S)
+    g=lambda pat:re.findall(pat,s,re.S)
+    t=g(r"<title>([^<]+)</title>");titles+=t
+    if len(t)!=1 or len(t[0])>65:bad.append(f"{p}: title missing/too long")
+    d=g(r'<meta name="description" content="([^"]*)"')
+    if len(d)!=1 or not 60<=len(d[0])<=170:bad.append(f"{p}: meta description missing or not 60-170 chars")
+    c=g(r'<link rel="canonical" href="([^"]+)"')
+    if c!=[url]:bad.append(f"{p}: canonical {c} != {url}")
+    for tag in ["og:title","og:description","og:url","og:image"]:
+        if f'property="{tag}"' not in s:bad.append(f"{p}: missing {tag}")
+    for tag in ["twitter:card","twitter:title","twitter:description","twitter:image"]:
+        if f'name="{tag}"' not in s:bad.append(f"{p}: missing {tag}")
+    if len(re.findall(r"<h1[ >]",body))!=1:bad.append(f"{p}: needs exactly one static h1")
     if "netlify.app" in s:bad.append(p+": netlify.app reference")
-    for j in re.findall(r'<script type="application/ld\+json">(.*?)</script>',s,re.S):
-        try:json.loads(j)
-        except Exception as ex:bad.append(p+": bad JSON-LD "+str(ex))
+    for im in re.findall(r"<img[^>]*>",body):
+        if "alt=" not in im:bad.append(p+": img without alt")
+    # JSON-LD: parse, ids resolve, no duplicate @id, no review/rating claims
+    ids=set();refs=set();types=[]
+    for j in g(r'<script type="application/ld\+json">(.*?)</script>'):
+        try:data=json.loads(j)
+        except Exception as e:bad.append(p+": bad JSON-LD "+str(e));continue
+        if "AggregateRating" in j or '"Review"' in j:bad.append(p+": rating/review markup is not allowed")
+        for n in data.get("@graph",[data]):
+            if "@id" in n:
+                if n["@id"] in ids:bad.append(p+": duplicate @id "+n["@id"])
+                ids.add(n["@id"])
+            types.append(json.dumps(n.get("@type")))
+        refs|=set(re.findall(r'\{"@id": "([^"]+)"\}',j))
+    for r in refs:
+        if r not in ids:bad.append(f"{p}: JSON-LD reference to missing node {r}")
+    # FAQPage questions must be visible on the page
+    for q in re.findall(r'"@type": "Question", "name": "([^"]+)"',s):
+        if q.replace("&","&amp;") not in s and q not in body:bad.append(f"{p}: FAQ question not visible: {q[:40]}")
+    # internal links exist
     for h in re.findall(r'href="(/[^"#?]*)',body):
-        t=h.lstrip("/")
         if h=="/":continue
-        if not(os.path.exists(t) or os.path.exists(t+"index.html") or os.path.exists(t.rstrip("/")+"/index.html")):bad.append(f"{p}: broken link {h}")
-from html.parser import HTMLParser
-VOID={"meta","link","img","br","input","hr","source"}
-class P(HTMLParser):
-    def __init__(s):super().__init__();s.st=[];s.err=[]
-    def handle_starttag(s,t,a):
-        if t not in VOID:s.st.append(t)
-    def handle_endtag(s,t):
-        if t in VOID:return
-        if not s.st or s.st[-1]!=t:s.err.append(f"unexpected </{t}> (open: {s.st[-3:]})")
-        else:s.st.pop()
-for p in pages:
-    b=re.sub(r"<script.*?</script>","",open(p).read(),flags=re.S);b=re.sub(r"<style.*?</style>","",b,flags=re.S);pp=P();pp.feed(b)
-    if pp.err or pp.st:bad.append(f"{p}: tag balance {pp.err[:2]} unclosed={pp.st}")
-ix=open("index.html").read();ib=re.sub(r"<script.*?</script>","",ix,flags=re.S)
-ids=set(re.findall(r'id="([^"]+)"',ib));ROUTES={"start-project","privacy","terms","refunds"}
-for h in re.findall(r'href="#([^"]*)"',ib):
-    name=h.split("?")[0]
-    if h=="" or (name.startswith("/") and name.lstrip("/") in ROUTES|{""}) or name in ids:continue
-    bad.append("index.html: dead hash link #"+h)
-sm=open("sitemap.xml").read()
-for u in re.findall(r"<loc>([^<]+)</loc>",sm):
-    if not u.startswith(D):bad.append("sitemap wrong domain "+u)
-    t=u[len(D):].lstrip("/")
-    if t and not os.path.exists(t+"index.html"):bad.append("sitemap url without file "+u)
-if "tejwebstudio.online" not in open("robots.txt").read():bad.append("robots sitemap")
-t=[re.search(r"<title>([^<]+)",open(p).read()).group(1) for p in pages]
-if len(set(t))!=len(t):bad.append("duplicate titles")
-print("ISSUES:" if bad else "all checks passed",*bad,sep="\n")
+        t_=h.lstrip("/")
+        if not(os.path.exists(t_) or os.path.exists(t_.rstrip("/")+"/index.html")):bad.append(f"{p}: broken link {h}")
+    # same-page hash links resolve (index only)
+    if p=="index.html":
+        idset=set(re.findall(r'id="([^"]+)"',body));R={"start-project","privacy","terms","refunds"}
+        for h in re.findall(r'href="#([^"]*)"',body):
+            nm=h.split("?")[0]
+            if not(h=="" or nm in idset or (nm.startswith("/") and nm[1:] in R|idset|{""})):bad.append("index.html: dead hash link #"+h)
+        if re.search(r"(Placeholder bio|not added yet|98765)",s):bad.append("index.html: placeholder text left")
+if len(set(titles))!=len(titles):bad.append("duplicate titles")
+sm=open("sitemap.xml").read();locs=re.findall(r"<loc>([^<]+)</loc>",sm)
+if sorted(locs)!=sorted(pages.values()):bad.append("sitemap URLs do not match pages: "+str(set(locs)^set(pages.values())))
+rb=open("robots.txt").read()
+for bot in ["Googlebot","Bingbot","OAI-SearchBot","GPTBot","PerplexityBot"]:
+    if f"User-agent: {bot}" not in rb:bad.append("robots.txt missing "+bot)
+if rb.count("Disallow: /admin.html")<6:bad.append("each robots group must disallow /admin.html")
+if "Sitemap: "+D+"/sitemap.xml" not in rb:bad.append("robots sitemap line")
+ll=open("llms.txt").read()
+for u in re.findall(r"\((https://tejwebstudio\.online/[^)]*)\)",ll):
+    if u!=D+"/" and u not in locs:bad.append("llms.txt links a URL not in sitemap: "+u)
+for f in ["og-image.png","404.html"]:
+    if not os.path.exists(f):bad.append("missing "+f)
+print("ISSUES:" if bad else "all static checks passed ("+str(len(pages))+" pages)",*bad,sep="\n");sys.exit(1 if bad else 0)

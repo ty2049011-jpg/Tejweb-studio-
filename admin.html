@@ -19,6 +19,7 @@ input,select,textarea{width:100%;background:rgba(255,255,255,.06);border:1px sol
 select option{background:#111}label{display:block;font-weight:500;font-size:.85rem;margin:0 0 5px}
 .glass{background:var(--card);border:1px solid var(--line);border-radius:18px}
 .logo{display:flex;align-items:center;gap:10px;font:800 1.1rem "Bricolage Grotesque",sans-serif}
+.logo i:before{content:"T"}
 .logo i{width:28px;height:28px;border-radius:8px;background:var(--grad);display:grid;place-items:center;font-style:normal;font-size:.9rem}
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
 #login form{width:100%;max-width:380px;padding:28px;display:grid;gap:14px}
@@ -50,7 +51,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 </style></head>
 <body>
 <div id="login" class="hide"><form class="glass" id="lf" novalidate>
-<div class="logo"><i>T</i>Tejweb Studio Admin</div>
+<div class="logo"><i aria-hidden="true"></i>Tejweb Studio Admin</div>
 <div><label for="em">Email</label><input id="em" type="email" autocomplete="username" required></div>
 <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
 <div class="msg err" id="lm" role="alert"></div>
@@ -58,7 +59,7 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <p style="font-size:.8rem">Administrator accounts are created by the studio owner. There is no public sign-up.</p></form></div>
 
 <div id="app" class="hide">
-<div class="top"><div class="logo"><i>T</i>Tejweb Studio Admin</div><div class="row"><span id="who" style="color:var(--mut);align-self:center;font-size:.85rem"></span><a class="btn" href="/">View website</a><button class="btn" id="lo">Sign out</button></div></div>
+<div class="top"><div class="logo"><i aria-hidden="true"></i>Tejweb Studio Admin</div><div class="row"><span id="who" style="color:var(--mut);align-self:center;font-size:.85rem"></span><a class="btn" href="/">View website</a><button class="btn" id="lo">Sign out</button></div></div>
 <nav class="tabs" aria-label="Admin sections" id="tabs"></nav>
 <main id="main"></main></div>
 <div id="toast" class="hide" role="status"></div>
@@ -92,7 +93,7 @@ async function enter(u){
  if(error){await sb.auth.signOut();showLogin("Signed in, but administrator access could not be verified ("+error.message+"). Check your connection and that the database migration is applied.");return}
  if(!data){await sb.auth.signOut();showLogin("This account is signed in but is not an authorized administrator. Ask the studio owner to grant access.");return}
  $("#login").classList.add("hide");$("#app").classList.remove("hide");$("#who").textContent=u.email;
- $("#tabs").innerHTML=[["dash","Dashboard"],["inq","Inquiries"],["cli","Clients"],["pro","Projects"],["pay","Payments"],["port","Portfolio"],["rev","Reviews"],["cfg","Content"]].map(([k,l])=>`<button class="tab" data-v="${k}">${l}</button>`).join("");
+ $("#tabs").innerHTML=[["dash","Dashboard"],["inq","Inquiries"],["cli","Clients"],["pro","Projects"],["pay","Payments"],["port","Portfolio"],["rev","Reviews"],["set","Settings"],["cfg","Content"]].map(([k,l])=>`<button class="tab" data-v="${k}">${l}</button>`).join("");
  go(view);
 }
 $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lb");b.disabled=true;$("#lm").textContent="";
@@ -103,7 +104,7 @@ $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lb");b.disabled=true;
 $("#lo").onclick=()=>sb.auth.signOut();
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-v]");b&&go(b.dataset.v)};
 function go(v){view=v;document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t.dataset.v===v?"page":"false"));
- state('<div class="load">Loading…</div>');({dash:vDash,inq:vInq,cli:vCli,pro:vPro,pay:vPay,cfg:vCfg,port:vPort,rev:vRev})[v]().catch(fail)}
+ state('<div class="load">Loading…</div>');({dash:vDash,inq:vInq,cli:vCli,pro:vPro,pay:vPay,cfg:vCfg,port:vPort,rev:vRev,set:vSet})[v]().catch(fail)}
 
 /* ---------- Generic form dialog ---------- */
 function form(title,fields,vals,save,extra=""){
@@ -251,6 +252,36 @@ function revForm(r){const edit=!!r.id;
   if(error)return error;vRev()},
   edit?'<button type="button" class="btn dng" id="g_d">Delete</button>':"");
  const d=$("#g_d");if(d)d.onclick=async()=>{if(!confirm("Delete this review permanently? This cannot be undone."))return;const {error}=await sb.from("reviews").delete().eq("id",r.id);if(error)return toast(error.message,1);$("#dlg").close();toast("Review deleted");vRev()}}
+
+/* ---------- Website settings: contact, social, founder (with photo), analytics -> site_config ---------- */
+const HTTPS=/^https:\/\//,EMV=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+async function saveCfg(key,value){return (await sb.from("site_config").upsert({key,value},{onConflict:"key"})).error}
+async function vSet(){
+ const {data,error}=await sb.from("site_config").select("key,value").in("key",["contact","founder","analytics"]);if(error)return fail(error);
+ C.set=Object.fromEntries(data.map(r=>[r.key,r.value]));
+ const card=(id,t,d)=>`<button class="glass stat" id="${id}" style="text-align:left;color:inherit;cursor:pointer;font:inherit"><b style="font-size:1.1rem">${t}</b><span>${d}</span></button>`;
+ state(`<h2>Website settings</h2><p style="margin:8px 0 14px">These details appear on the public website. Only add information that is true and that you are happy to publish.</p><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${card("s1","Contact and social links","WhatsApp, email, Instagram, LinkedIn, YouTube, GitHub")}${card("s2","Founder profile","Introduction, skills, technologies and photo")}${card("s3","Analytics","Google Analytics 4 measurement ID")}</div>`);
+ $("#s1").onclick=setContact;$("#s2").onclick=setFounder;$("#s3").onclick=setAnalytics}
+function setContact(){const c=C.set.contact||{};
+ form("Contact and social links",[["whatsapp","WhatsApp number with country code, digits only (e.g. 917595986787)","text",0,1],["email","Business email","email"],["instagram","Instagram URL (https://…)","url"],["linkedin","LinkedIn URL (https://…)","url"],["youtube","YouTube URL (https://…)","url"],["github","GitHub URL (https://…)","url"]],c,async o=>{
+  if(!/^\d{10,15}$/.test(o.whatsapp))return{message:"WhatsApp number must be 10 to 15 digits, with country code and no + or spaces."};
+  if(o.email&&!EMV.test(o.email))return{message:"Email is not valid."};
+  for(const k of ["instagram","linkedin","youtube","github"])if(o[k]&&!HTTPS.test(o[k]))return{message:k+" link must start with https://"};
+  const v={whatsapp:o.whatsapp,email:o.email||"",instagram:o.instagram||"",linkedin:o.linkedin||"",youtube:o.youtube||"",github:o.github||""};
+  const e=await saveCfg("contact",v);if(e)return e;C.set.contact=v})}
+function setFounder(){const f=C.set.founder||{},v={...f,skills:(f.skills||[]).join(", "),technologies:(f.technologies||[]).join(", ")};
+ form("Founder profile",[["name","Name","text",0,1],["title","Position","text",0,1],["intro","Introduction (10 to 800 characters)","area",0,1],["skills","Skills (comma separated)","text"],["technologies","Technologies (comma separated)","text"],["photo_file","Upload founder photo (JPG, PNG or WebP, max 2 MB)","file"]],v,async o=>{
+  if(o.intro.length<10||o.intro.length>800)return{message:"Introduction must be 10 to 800 characters."};
+  const list=x=>x?x.split(",").map(y=>y.trim()).filter(Boolean).slice(0,30):[];let photo=f.photo_url||"";
+  if(o.photo_file){try{const u=await upImg(o.photo_file);if(photo)rmImg(photo);photo=u.url}catch(e){return{message:e.message}}}
+  const nv={name:o.name,title:o.title,intro:o.intro,skills:list(o.skills),technologies:list(o.technologies),photo_url:photo};
+  const e=await saveCfg("founder",nv);if(e)return e;C.set.founder=nv},
+  f.photo_url?'<button type="button" class="btn dng" id="g_p">Remove photo</button>':"");
+ const b=$("#g_p");if(b)b.onclick=async()=>{if(!confirm("Remove the founder photo from the website?"))return;const nv={...f,photo_url:""},e=await saveCfg("founder",nv);if(e)return toast(e.message,1);await rmImg(f.photo_url);C.set.founder=nv;$("#dlg").close();toast("Photo removed")}}
+function setAnalytics(){const a=C.set.analytics||{};
+ form("Analytics",[["ga4_id","GA4 measurement ID (G-XXXXXXXXXX). Leave empty to disable.","text"]],a,async o=>{
+  if(o.ga4_id&&!/^G-[A-Z0-9]{6,12}$/.test(o.ga4_id))return{message:"Measurement ID must look like G-XXXXXXXXXX."};
+  const nv={ga4_id:o.ga4_id||""},e=await saveCfg("analytics",nv);if(e)return e;C.set.analytics=nv})}
 
 /* ---------- Content / pricing editor (writes site_config; admin-only by RLS) ---------- */
 async function vCfg(){
