@@ -72,7 +72,7 @@ def build(p):
 {p["body"]}
 <section><div class="w"><h2>Frequently asked questions</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q,a in p["faqs"])}</div></section>
 <section><div class="w"><h2>Related pages</h2><div class="rel">{rel}</div></div></section></main>
-<footer><div class="w"><p><a href="/">Home</a><a href="/website-developer-kolkata">Website Developer in Kolkata</a><a href="/about">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer></body></html>'''
+<footer><div class="w"><p><a href="/">Home</a><a href="/website-developer-kolkata">Website Developer in Kolkata</a><a href="/about">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer><script src="/chat-widget.js" defer></script></body></html>'''
 for p in P:
     open(p["slug"].split("/")[-1]+".html","w").write(build(p))
 urls=[D+"/"]+[f"{D}/{p['slug'].split('/')[-1]}" for p in P]

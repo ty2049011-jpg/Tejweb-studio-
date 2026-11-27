@@ -24,3 +24,6 @@ Only the Supabase URL and publishable key are in the HTML. Never commit a servic
 - Upload the WHOLE folder in one go (Netlify > Deploys > drag the unzipped folder, or connect a Git repo). Do not upload page files one by one from a phone file manager.
 - `index.html` (home page) must be the only file with that name. All other pages are flat files (`about.html`, `website-developer-kolkata.html`, ...) so they can never overwrite it. `python3 tools/validate.py` fails if this rule is broken.
 - After deploying, open https://tejwebstudio.online/ and view the page source: it must contain `tejweb-build` and show the full home page (hero, services, pricing). Then open /about and /website-developer-kolkata.
+
+## Chat assistant
+`chat-widget.js` adds a rule-based (not AI) chat helper to every page. It reads prices and contact details from the database (so it always matches the site), answers basic questions, and can collect a lead (name, WhatsApp, email, type, description, consent) which is saved with the same `submit_inquiry` function as the forms. It says "saved" only after the database confirms. Tests: `node tools/test_chat.js` (logic) and `node tools/test_chat_ui.js` (stub-DOM smoke test).
