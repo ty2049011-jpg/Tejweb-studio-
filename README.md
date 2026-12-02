@@ -27,3 +27,11 @@ Only the Supabase URL and publishable key are in the HTML. Never commit a servic
 
 ## Chat assistant
 `chat-widget.js` adds a rule-based (not AI) chat helper to every page. It reads prices and contact details from the database (so it always matches the site), answers basic questions, and can collect a lead (name, WhatsApp, email, type, description, consent) which is saved with the same `submit_inquiry` function as the forms. It says "saved" only after the database confirms. Tests: `node tools/test_chat.js` (logic) and `node tools/test_chat_ui.js` (stub-DOM smoke test).
+
+## Lead system (admin: Leads tab)
+- The `inquiries` table is the leads table (`reference` = Lead ID). Forms: 4-step project form, free consultation, free demo request, estimator quote request, chat assistant. All save through secure database functions (`submit_inquiry`, `submit_demo_request`, `submit_quote_request`); the public can never read leads.
+- `attribution.js` records first-touch and latest-touch source/UTM in the browser and sends it with each lead; WhatsApp clicks are counted anonymously (`lead_events`).
+- Admin > Leads: stats, source analytics, filters, CSV export, detail view (edit, status, notes, follow-ups, history, WhatsApp, convert, delete with confirmation).
+- Estimator prices live in Admin > Content > `calculator` (null = "quoted separately").
+- Tests: `node tools/test_site.js`, `test_admin.js`, `test_attribution.js`, `test_chat.js`, `test_chat_ui.js`, `python3 tools/validate.py`.
+- Not built yet: free website audit (needs a server-side function + analysis API) and email notifications (needs an email provider key).

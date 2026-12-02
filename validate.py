@@ -27,6 +27,7 @@ for p,url in pages.items():
     if len(re.findall(r"<h1[ >]",body))!=1:bad.append(f"{p}: needs exactly one static h1")
     if "netlify.app" in s:bad.append(p+": netlify.app reference")
     if '<script src="/chat-widget.js" defer></script>' not in s:bad.append(p+": chat widget script tag missing")
+    if '<script src="/attribution.js" defer></script>' not in s:bad.append(p+": attribution script tag missing")
     for im in re.findall(r"<img[^>]*>",body):
         if "alt=" not in im:bad.append(p+": img without alt")
     # JSON-LD: parse, ids resolve, no duplicate @id, no review/rating claims
@@ -69,6 +70,6 @@ if "Sitemap: "+D+"/sitemap.xml" not in rb:bad.append("robots sitemap line")
 ll=open("llms.txt").read()
 for u in re.findall(r"\((https://tejwebstudio\.online/[^)]*)\)",ll):
     if u!=D+"/" and u not in locs:bad.append("llms.txt links a URL not in sitemap: "+u)
-for f in ["og-image.png","404.html","chat-widget.js"]:
+for f in ["og-image.png","404.html","chat-widget.js","attribution.js"]:
     if not os.path.exists(f):bad.append("missing "+f)
 print("ISSUES:" if bad else "all static checks passed ("+str(len(pages))+" pages)",*bad,sep="\n");sys.exit(1 if bad else 0)
