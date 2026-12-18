@@ -35,3 +35,8 @@ Only the Supabase URL and publishable key are in the HTML. Never commit a servic
 - Estimator prices live in Admin > Content > `calculator` (null = "quoted separately").
 - Tests: `node tools/test_site.js`, `test_admin.js`, `test_attribution.js`, `test_chat.js`, `test_chat_ui.js`, `python3 tools/validate.py`.
 - Not built yet: free website audit (needs a server-side function + analysis API) and email notifications (needs an email provider key).
+
+## Content and SEO pages (how to change them)
+- Edit text in `tools/content.py` (services, 10 articles, questions page) or `tools/legacy_pages.py`, then run `python3 tools/build_pages.py`. It rewrites every page, `sitemap.xml`, `llms.txt` and `netlify.toml` (redirects and clean URLs) and the home-page structured data.
+- Real profile links for structured data: `tools/profile.json`. Case studies: `CASE-STUDY-TEMPLATE.md`. Full audit, remaining tasks and 90-day plan: `SEO-AUDIT-REPORT.md`.
+- Before deploying run: `python3 tools/validate.py` and the five `node tools/test_*.js` files.

@@ -1,22 +1,40 @@
 # Tejweb Studio
 
-> Tejweb Studio is a website development studio run by its founder, Tejpratap, in Kolkata, India. It builds business websites, e-commerce stores, hospital and healthcare websites, portfolio websites, booking and appointment websites, custom web applications and SaaS products, and offers website maintenance.
+> Tejweb Studio is a website development studio run by its founder, Tejpratap, in Kolkata, India. It builds business websites, e-commerce stores, custom websites, website redesigns, landing pages, healthcare and booking websites, custom web applications and SaaS products, and offers website maintenance.
 
 ## Key pages
-- [Home](https://tejwebstudio.online/): services, pricing, development process, FAQ, free consultation form
-- [Website Developer in Kolkata](https://tejwebstudio.online/website-developer-kolkata): overview of services and how to start
-- [Business Website Development](https://tejwebstudio.online/business-website-development)
-- [E-commerce Website Development](https://tejwebstudio.online/ecommerce-website-development)
-- [Custom Web Application Development](https://tejwebstudio.online/custom-web-application-development)
-- [About Tejpratap and Tejweb Studio](https://tejwebstudio.online/about)
-- [What affects the cost of a website?](https://tejwebstudio.online/website-cost-factors)
+- [Home](https://tejwebstudio.online/): services, pricing, development process, FAQ, free consultation and demo request forms
+- [Website Developer in Kolkata](https://tejwebstudio.online/website-developer-kolkata): Website developer in Kolkata: Tejweb Studio builds business websites, e-commerce stores and custom web applications. Request a free consultation.
+- [Business Website Development](https://tejwebstudio.online/business-website-development): Business website development by Tejweb Studio in Kolkata: responsive, SEO-friendly websites that explain your services and bring in enquiries.
+- [E-commerce Website Development](https://tejwebstudio.online/ecommerce-website-development): E-commerce website development by Tejweb Studio in Kolkata: online stores with product pages, cart and checkout flow, built to be responsive.
+- [Custom Web Application Development](https://tejwebstudio.online/custom-web-application-development): Custom web application development by Tejweb Studio: dashboards, portals and tools with secure logins and a database, built around your workflow.
+- [About](https://tejwebstudio.online/about): Tejpratap is the founder of Tejweb Studio, a website development studio in Kolkata. Facts about the studio, its services and how to contact it.
+- [Website Development Services](https://tejwebstudio.online/services): Website development services from Tejweb Studio in Kolkata: business websites, e-commerce, custom websites, redesigns, landing pages and web applications.
+- [Custom Website Development](https://tejwebstudio.online/custom-website-development): Custom website development by Tejweb Studio: websites designed and built around your business, content and goals instead of a ready-made template.
+- [Website Redesign](https://tejwebstudio.online/website-redesign): Website redesign by Tejweb Studio: improve an outdated website's design, mobile experience and speed while protecting the search visibility it already has.
+- [Landing Page Development](https://tejwebstudio.online/landing-page-development): Landing page development by Tejweb Studio: one fast, focused page built around a single action such as enquiries, bookings or WhatsApp contact.
+- [Websites for Small Businesses](https://tejwebstudio.online/website-development-small-business): Affordable website development for small businesses from Tejweb Studio in Kolkata: published starting prices, clear scope and a written quote before work starts.
+- [Website development questions](https://tejwebstudio.online/website-development-questions): Straight answers to common questions about website developers in Kolkata, affordable website development in India, e-commerce and custom websites.
+
+## Guides
+- [How a small business can get a professional website](https://tejwebstudio.online/how-small-business-can-get-professional-website): A practical guide for small business owners in India: decide what the website must do, gather content, choose who builds it, set a budget and launch.
+- [Website development cost in India](https://tejwebstudio.online/website-cost-factors): What affects website development cost in India: scope, design, features, integrations, content, domain, hosting and maintenance, and how to compare quotes.
+- [Business website vs e-commerce website](https://tejwebstudio.online/business-vs-ecommerce-website): Business website or e-commerce website? How to decide based on what you sell, how customers pay and how much you want to manage yourself.
+- [How to choose a website development agency](https://tejwebstudio.online/choose-website-development-agency): A checklist for choosing a website development agency or freelancer in India: what to ask, what to check and which warning signs to avoid.
+- [Features every business website needs](https://tejwebstudio.online/features-every-business-website-needs): The features a business website needs to build trust and bring in enquiries: clear message, mobile design, contact options, speed, security and basic SEO.
+- [How long website development takes](https://tejwebstudio.online/how-long-does-website-development-take): How long does it take to build a website? The stages of a project, what slows it down and how to prepare so your website launches sooner.
+- [Website redesign guide](https://tejwebstudio.online/website-redesign-guide): How to redesign a website without losing visitors: signs you need one, a content review, redirects for old addresses and what to check after launch.
+- [Landing page vs website](https://tejwebstudio.online/landing-page-vs-website): Landing page or full website? How they differ, when a single page is enough, what makes a landing page convert and when to build a larger website.
+- [Custom website vs template](https://tejwebstudio.online/custom-website-vs-template): Custom website or template? Compare control, cost, speed, performance and maintenance, and see which suits your business and budget.
+- [Improve website speed and SEO basics](https://tejwebstudio.online/improve-website-speed-seo-basics): A practical checklist to improve website speed and basic SEO: images, scripts, fonts, hosting, titles, descriptions, sitemap and Google Search Console.
+- [All guides](https://tejwebstudio.online/blog)
 
 ## Facts
 - Founder: Tejpratap
 - Location: Kolkata, India
 - Contact: WhatsApp +91 75959 86787 (https://wa.me/917595986787)
-- Pricing: starting prices are published in the pricing section of the homepage. The final price is confirmed in a written quote. Hosting and domain are not included.
+- Pricing: starting prices are published in the pricing section of the homepage (at the time of writing: Starter Website from ₹4,999, Business Website from ₹9,999, Professional Website from ₹19,999 and E-commerce Website from ₹29,999). The final price is confirmed in a written quote. Hosting and domain are not included.
 - Portfolio: real projects are listed on the homepage as they are published. This file does not list any.
 
 ## Not for indexing
-- /admin.html is a private admin login.
+- /admin is a private admin login.

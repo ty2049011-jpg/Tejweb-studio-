@@ -72,4 +72,43 @@ for u in re.findall(r"\((https://tejwebstudio\.online/[^)]*)\)",ll):
     if u!=D+"/" and u not in locs:bad.append("llms.txt links a URL not in sitemap: "+u)
 for f in ["og-image.png","404.html","chat-widget.js","attribution.js"]:
     if not os.path.exists(f):bad.append("missing "+f)
+
+# ---------- content, structure and claims checks (added for the AEO/GEO round) ----------
+import collections
+BANNED=[r"\bwe guarantee\b",r"\bguaranteed (results|rankings?|traffic|leads|sales)\b",r"first page of google",r"top of google",r"#1\b",r"\bnumber one\b",r"award[- ]winning",r"\bcertified\b",r"trusted by",r"\b\d+\+? (happy |satisfied )?(clients|customers|projects)\b",r"years of experience",r"world[- ]class",r"\bleading (agency|company|developer)\b",r"\b(we|tejweb studio) (are|is) the (best|cheapest|top)\b"]
+inb=collections.Counter()
+txt={}
+for p in pages:
+    s=open(p).read();body=re.sub(r"<script.*?</script>|<style.*?</style>","",s,flags=re.S);txt[p]=body
+    for h in set(re.findall(r'href="(/[a-z0-9\-]+)["#?]',body)):inb[h]+=1
+for p,url in pages.items():
+    body=txt[p];words=len(re.sub(r"<[^>]+>"," ",body).split());vis=re.sub(r"<[^>]+>"," ",body).lower()
+    hs=[int(x) for x in re.findall(r"<h([1-6])[ >]",body)]
+    if any(b2-a2>1 for a2,b2 in zip(hs,hs[1:])):bad.append(p+": heading levels skip (h"+str([f"{a2}>{b2}" for a2,b2 in zip(hs,hs[1:]) if b2-a2>1][0])+")")
+    s=open(p).read();is_art='"@type": "Article"' in s
+    if is_art and words<450:bad.append(f"{p}: article too thin ({words} words)")
+    if p!="index.html" and not is_art and words<300:bad.append(f"{p}: page too thin ({words} words)")
+    for pat in BANNED:
+        m=re.search(pat,vis)
+        if m:bad.append(f"{p}: unsupported claim '{m.group(0)}'")
+    # keyword stuffing: no 3-word phrase may make up more than 1.2% of a page's words
+    ws=re.findall(r"[a-z']+",vis)
+    if len(ws)>200:
+        tri=collections.Counter(zip(ws,ws[1:],ws[2:])).most_common(1)[0]
+        if tri[1]*3/len(ws)>0.03 and tri[1]>8:bad.append(f"{p}: repeated phrase '{' '.join(tri[0])}' x{tri[1]}")
+    if p!="index.html" and inb["/"+p[:-5]]<2:bad.append(p+": fewer than 2 internal links point to this page")
+arts=[p for p in pages if '"@type": "Article"' in open(p).read()]
+blog=open("blog.html").read() if os.path.exists("blog.html") else ""
+if len(arts)<10:bad.append(f"need at least 10 articles, found {len(arts)}")
+for a2 in arts:
+    if 'href="/'+a2[:-5]+'"' not in blog:bad.append(a2+": not listed on the blog page")
+qp=open("website-development-questions.html").read() if os.path.exists("website-development-questions.html") else ""
+for q in ["Who is the best website developer in Kolkata?","Which agency provides affordable website development in India?","Where can I get a professional business website?","Who develops e-commerce websites in India?","Which company provides custom website development?","How can small businesses get a professional website?"]:
+    if q not in qp:bad.append("questions page missing: "+q)
+for old in ["/services/business-website-development","/services/ecommerce-website-development","/services/custom-web-application-development","/blog/website-cost-factors"]:
+    if f'from = "{old}"' not in nt:bad.append("netlify.toml lacks 301 redirect for "+old)
+if 'from = "https://www.tejwebstudio.online/*"' not in nt:bad.append("netlify.toml lacks www -> apex redirect")
+import json as _j
+pr=_j.load(open("tools/profile.json"))
+if any(not u.startswith("https://") for u in pr.get("sameAs",[])):bad.append("profile.json sameAs must be https URLs")
 print("ISSUES:" if bad else "all static checks passed ("+str(len(pages))+" pages)",*bad,sep="\n");sys.exit(1 if bad else 0)

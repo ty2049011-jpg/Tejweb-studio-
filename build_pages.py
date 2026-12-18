@@ -1,83 +1,163 @@
-"""Builds the static, crawlable pages + sitemap.xml. Run from the repo root: python3 tools/build_pages.py. Pages are FLAT files (about.html ...) so they can never overwrite index.html when uploaded
-Facts used here come from the owner (name, founder, Kolkata, WhatsApp number, service list). No ratings, addresses or credentials."""
-import json,os,re,html
-D="https://tejwebstudio.online";E=html.escape;TODAY="2026-10-14"
+"""Builds every static, crawlable page + sitemap.xml + llms.txt + netlify.toml. Run from the repo root: python3 tools/build_pages.py
+Pages are FLAT files (about.html, blog.html ...) so none can overwrite index.html when files are uploaded. Content lives in tools/content.py and tools/legacy_pages.py."""
+import json,os,re,html,sys,urllib.parse
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import content as C
+import io,contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    import legacy_pages as L
+D="https://tejwebstudio.online";E=html.escape;TODAY=C.TODAY
 ORG_ID,PER_ID,WEB_ID=D+"/#org",D+"/#founder",D+"/#website"
-ORG={"@type":["Organization","ProfessionalService"],"@id":ORG_ID,"name":"Tejweb Studio","url":D+"/","description":"Website development studio run by Tejpratap in Kolkata, building business websites, e-commerce stores, healthcare and booking websites, custom web applications and SaaS products.","telephone":"+917595986787","founder":{"@id":PER_ID},"areaServed":{"@type":"City","name":"Kolkata"},"knowsAbout":["Website development","E-commerce website development","Custom web application development","Website maintenance"]}
-PER={"@type":"Person","@id":PER_ID,"name":"Tejpratap","jobTitle":"Founder of Tejweb Studio","worksFor":{"@id":ORG_ID},"url":D+"/about"}
-WEB={"@type":"WebSite","@id":WEB_ID,"url":D+"/","name":"Tejweb Studio","publisher":{"@id":ORG_ID}}
-SERV=[("Business Website Development","/business-website-development"),("E-commerce Website Development","/ecommerce-website-development"),("Hospital & Healthcare Websites",None),("Portfolio Website Development",None),("Booking & Appointment Websites",None),("Custom Web Application Development","/custom-web-application-development"),("SaaS Development",None),("Website Maintenance & Support",None)]
-def ul(a):return "<ul>"+"".join(f"<li>{x}</li>" for x in a)+"</ul>"
-def servlist():return "<ul>"+"".join(f'<li>{"<a href=%s>%s</a>"%(chr(34)+p+chr(34),E(n)) if p else E(n)}</li>' for n,p in SERV)+"</ul>"
-STEPS=["Free consultation","Requirement analysis","UI/UX design","Website development","Testing and quality assurance","Launch and deployment","Ongoing support"]
-CONTACT='<p>WhatsApp: <a href="https://wa.me/917595986787" rel="noopener noreferrer">+91 75959 86787</a>. Or use the <a href="/#contact">free consultation form</a> or the <a href="/#/start-project">project form</a>.</p>'
-PRICENOTE='<p>Starting prices are published in the <a href="/#pricing">pricing section</a>. Number of pages, delivery time, revisions, maintenance and admin panel availability are confirmed in a written quote. Hosting and domain are not included.</p>'
-P=[]
-P.append(dict(slug="website-developer-kolkata",title="Website Developer in Kolkata | Tejweb Studio",desc="Website developer in Kolkata: Tejweb Studio builds business websites, e-commerce stores and custom web applications. Request a free consultation.",crumb="Website Developer in Kolkata",h1="Website Developer in Kolkata",type="WebPage",
- lead="Tejweb Studio is a website development studio run by Tejpratap in Kolkata. It builds responsive business websites, online stores, healthcare and booking websites, and custom web applications for businesses, startups and entrepreneurs.",
- body=f"<section><div class=w><h2>Website development services in Kolkata</h2>{servlist()}</div></section><section><div class=w><h2>How a project works</h2><ol>{''.join(f'<li>{s}</li>' for s in STEPS)}</ol></div></section><section><div class=w><h2>Pricing</h2>{PRICENOTE}</div></section><section><div class=w><h2>Contact</h2>{CONTACT}</div></section>",
- service=("Website development in Kolkata","Website development for businesses, startups and entrepreneurs in Kolkata."),
- faqs=[("Where is Tejweb Studio based?","Tejweb Studio is run by Tejpratap in Kolkata, West Bengal, India."),("What does Tejweb Studio build?","Business websites, e-commerce stores, hospital and healthcare websites, portfolio websites, booking and appointment websites, custom web applications, SaaS products, and website maintenance."),("How do I get started?","Use the free consultation form on the homepage, the project form, or message Tejweb Studio on WhatsApp. Your requirements are reviewed and you receive a written quote."),("How much does a website cost?","Starting prices are published on the website. The final price depends on pages, features and integrations and is confirmed in a written quote.")],
- rel=["business-website-development","ecommerce-website-development","custom-web-application-development"]))
-P.append(dict(slug="services/business-website-development",title="Business Website Development in Kolkata | Tejweb Studio",desc="Business website development by Tejweb Studio in Kolkata: responsive, SEO-friendly websites that explain your services and bring in enquiries.",crumb="Business Website Development",h1="Business Website Development",type="WebPage",
- lead="A business website is often the first place customers check before they contact you. Tejweb Studio, based in Kolkata, builds responsive business websites that explain what you do clearly and make it easy to get in touch. Existing websites can be redesigned too.",
- body=f"<section><div class=w><div class=two><div><h2>Who it is for</h2>{ul(['Small and growing businesses that need a professional online presence','Professionals and consultants who want a website for their services','Companies replacing an outdated or non-mobile-friendly website'])}</div><div><h2>What is included</h2>{ul(['Clear service, about and contact pages','Contact form and WhatsApp contact button','Mobile-first responsive layout','On-page SEO setup: titles, descriptions and headings','Deployment assistance'])}</div></div></div></section><section><div class=w><h2>Pricing</h2>{PRICENOTE}</div></section>",
- service=("Business website development","Responsive business websites, new builds or redesigns."),
- faqs=[("How many pages does a business website need?","It depends on your content. Many small business websites use a home page, services, about and contact pages. The scope is confirmed in your quote."),("Can you redesign my existing website?","Yes. Share your current website in the project form and Tejweb Studio will review what to keep and what to improve."),("Are domain and hosting included?","No. Domain and hosting are separate costs. Deployment assistance is part of the packages.")],
- rel=["ecommerce-website-development","custom-web-application-development","website-developer-kolkata"]))
-P.append(dict(slug="services/ecommerce-website-development",title="E-commerce Website Development in Kolkata | Tejweb Studio",desc="E-commerce website development by Tejweb Studio in Kolkata: online stores with product pages, cart and checkout flow, built to be responsive.",crumb="E-commerce Website Development",h1="E-commerce Website Development",type="WebPage",
- lead="An online store needs more than a good-looking homepage. Tejweb Studio builds e-commerce websites with clear product pages and a simple path from browsing to checkout.",
- body=f"<section><div class=w><div class=two><div><h2>Who it is for</h2>{ul(['Businesses that want to sell products online','Existing shops that want a website of their own','Brands that need a store tailored to their catalogue'])}</div><div><h2>What is included</h2>{ul(['Product and category pages','Cart and checkout flow','Mobile-first shopping experience','On-page SEO setup','Payment integration scoped in your quote'])}</div></div></div></section><section><div class=w><h2>Pricing</h2>{PRICENOTE}</div></section>",
- service=("E-commerce website development","Online stores with product pages and a checkout flow."),
- faqs=[("Can you connect a payment gateway?","Payment integrations are scoped in your quote and may cost extra. Nothing is added without agreeing it first."),("How long does an online store take?","It depends on the number of products and features. You receive a delivery timeline with your quote before work starts."),("What does it cost?","Starting prices are published on the website. Final pricing is confirmed in a written quote.")],
- rel=["business-website-development","custom-web-application-development","website-developer-kolkata"]))
-P.append(dict(slug="services/custom-web-application-development",title="Custom Web Application Development | Tejweb Studio",desc="Custom web application development by Tejweb Studio: dashboards, portals and tools with secure logins and a database, built around your workflow.",crumb="Custom Web Application Development",h1="Custom Web Application Development",type="WebPage",
- lead="Some needs do not fit a standard website. Tejweb Studio builds custom web applications such as dashboards, booking tools and client portals, shaped around how your business works.",
- body=f"<section><div class=w><div class=two><div><h2>Who it is for</h2>{ul(['Businesses with a specific workflow to digitise','Teams that need a dashboard or admin panel','Startups building a first version of a product'])}</div><div><h2>What is included</h2>{ul(['Secure logins and access control','Database-backed features','Dashboards and admin panels','Built to an agreed scope'])}</div></div></div></section><section><div class=w><h2>A real example: this website</h2><p>The inquiry form, review approval, portfolio manager and admin dashboard on tejwebstudio.online are built with HTML, CSS, JavaScript and a Supabase (PostgreSQL) backend with authentication and row-level security. It is a working example of the same approach used for client applications.</p></div></section><section><div class=w><h2>Pricing</h2><p>Custom applications are quoted per project after the requirements are reviewed. Request a quote through the <a href=\"/#contact\">free consultation form</a>.</p></div></section>",
- service=("Custom web application development","Dashboards, portals and tools with secure logins and a database."),
- faqs=[("What kinds of applications can you build?","Examples include dashboards, booking systems and client portals. Describe your idea in the project form and it will be reviewed."),("How is the price decided?","Custom applications are quoted from the agreed scope after your requirements are reviewed."),("Do you build SaaS products?","Yes. SaaS development is quoted per project, with the scope agreed before work starts.")],
- rel=["business-website-development","ecommerce-website-development","website-developer-kolkata"]))
-P.append(dict(slug="about",title="About Tejpratap, Founder of Tejweb Studio",desc="Tejpratap is the founder of Tejweb Studio, a website development studio in Kolkata. Facts about the studio, its services and how to contact it.",crumb="About",h1="About Tejpratap and Tejweb Studio",type="AboutPage",
- lead="I am a web developer passionate about building modern, user-friendly and business-focused digital experiences. Through Tejweb Studio, I help businesses establish a strong online presence with professional website solutions.",
- body=f"<section><div class=w><h2>Quick facts</h2><dl><dt>Studio</dt><dd>Tejweb Studio</dd><dt>Founder</dt><dd>Tejpratap</dd><dt>Location</dt><dd>Kolkata, India</dd><dt>Services</dt><dd>Business websites, e-commerce, healthcare websites, portfolio websites, booking websites, custom web applications, SaaS, maintenance</dd><dt>Contact</dt><dd>WhatsApp +91 75959 86787</dd><dt>Technologies used on this website</dt><dd>HTML, CSS, JavaScript, Supabase (PostgreSQL), Netlify</dd></dl></div></section><section><div class=w><h2>Services</h2>{servlist()}</div></section><section><div class=w><h2>Get in touch</h2>{CONTACT}</div></section>",
- faqs=[("Who runs Tejweb Studio?","Tejweb Studio is run by its founder, Tejpratap, a web developer in Kolkata."),("How can I contact Tejweb Studio?","Message on WhatsApp at +91 75959 86787, or use the free consultation form on the homepage.")],
- rel=["website-developer-kolkata","business-website-development","custom-web-application-development"]))
-P.append(dict(slug="blog/website-cost-factors",title="What Affects the Cost of a Website? | Tejweb Studio",desc="What affects the cost of a website: scope, design, features, integrations, content, maintenance, domain and hosting. A practical guide from Tejweb Studio.",crumb="What affects the cost of a website?",h1="What Affects the Cost of a Website?",type="Article",
- lead="Website prices vary because websites vary. This guide explains the main factors that change the cost, so you can describe your project clearly and compare quotes fairly.",
- body=f"<section><div class=w><h2>The main cost factors</h2><h3>1. Scope and number of pages</h3><p>A single landing page needs less work than a multi-page business website. List the pages you need before asking for a quote.</p><h3>2. Design</h3><p>A fully custom design takes more time than adapting a simple layout. Tell the developer if you already have a logo, colours or brand guidelines.</p><h3>3. Features</h3><p>Contact forms are simple. Booking systems, online payments, user accounts and admin panels add work, and so does an online store with many products.</p><h3>4. Integrations</h3><p>Payment gateways, WhatsApp buttons, maps, email services and analytics each need setup and testing. Paid services may have their own fees.</p><h3>5. Content</h3><p>Someone has to write the text and prepare the images. If you cannot supply them, ask whether that is included.</p><h3>6. Domain, hosting and maintenance</h3><p>These are usually separate from the development price. Ask what happens after launch: who fixes bugs, and who updates content.</p></div></section><section><div class=w><h2>How Tejweb Studio quotes</h2>{PRICENOTE}<p>To get a quote, use the <a href=\"/#contact\">free consultation form</a> and describe your project, or compare options on the <a href=\"/#/calculator\">cost calculator</a> for a rough estimate.</p></div></section>",
- faqs=[("Is the starting price the final price?","No. Starting prices are a guide. The final price depends on pages, features and integrations and is confirmed in a written quote."),("Are domain and hosting included?","No. Domain and hosting are separate costs and are not included in the starting prices.")],
- rel=["business-website-development","ecommerce-website-development","website-developer-kolkata"]))
-CSS=re.sub(r"\s+"," ",open("tools/page.css").read())
-NAMES={p["slug"].split("/")[-1]:(p["crumb"],"/"+p["slug"].split("/")[-1]) for p in P}
+prof=json.load(open("tools/profile.json")) if os.path.exists("tools/profile.json") else {}
+SAME=[u for u in prof.get("sameAs",[]) if isinstance(u,str) and u.startswith("https://")]
+ORG=dict(L.ORG);PER=dict(L.PER)
+ORG["description"]="Website development studio run by Tejpratap in Kolkata, India, building business websites, e-commerce stores, custom websites, redesigns, landing pages and web applications."
+ORG["knowsAbout"]=["Website development","E-commerce website development","Custom website development","Website redesign","Landing page development","Custom web application development","Website maintenance"]
+if SAME:ORG["sameAs"]=SAME;PER["sameAs"]=SAME
+WEB=L.WEB
+def sec(blocks):
+    out=""
+    for b in blocks:
+        if isinstance(b,str):out+=b if b.startswith("<p") else "<p>"+b+"</p>"
+        elif b[0] in("ul","ol"):out+=f"<{b[0]}>"+"".join(f"<li>{x}</li>" for x in b[1])+f"</{b[0]}>"
+        elif b[0]=="h3":out+=f"<h3>{b[1]}</h3>"
+    return out
+def sections(secs,wrap=None):
+    h="".join(f"<section><div class=w><h2>{E(t)}</h2>{sec(bl)}</div></section>" for t,bl in secs)
+    return f"<article>{h}</article>" if wrap=="article" else h
+HOW=("How a project works",[("ol",["Free consultation: you describe your business, goals and ideas.","Requirement analysis: pages, features and timeline are written down.","UI/UX design: layouts and styling you approve before development.","Website development: the website is built to the approved design.","Testing and quality assurance: devices, speed, forms and links are checked.","Launch and deployment: the website goes live, with deployment help.","Ongoing support: help after launch, according to the agreed plan."])])
+PREP=("What to prepare before you contact us",[("ul",["Your logo and brand colours, if you have them.","Photos, text and a list of your services.","Examples of websites you like.","Your contact details and any must-have features.","A rough budget and the date you would like to launch."]),"Missing items can be discussed. Nothing needs to be perfect before the first conversation."])
+ABOUT_X=("How the studio works",[("ul",["Starting prices are published, and the final price is confirmed in a written quote before work starts.","Ownership and handover terms are agreed in writing before the project begins.","No guaranteed search rankings or traffic are promised.","Hosting, domain and paid integrations are explained as separate costs.","Forms collect only the details needed to respond, and the privacy policy explains how they are used."]),'Read the <a href="/blog">guides</a> to see how the studio explains website decisions in plain language.'])
+PAGES=[]
+# hand-written pages from the first SEO round (the old cost article is replaced by the new one)
+for p in L.P:
+    f=p["slug"].split("/")[-1]
+    if f=="website-cost-factors":continue
+    q=dict(p);q["file"]=f;q["kind"]="about" if f=="about" else "local" if f=="website-developer-kolkata" else "service"
+    q["parent"]=[("Services","/services")] if q["kind"]=="service" else []
+    q["body"]=q["body"]+sections([ABOUT_X] if q["kind"]=="about" else [HOW,PREP])+'<section><div class=w><h2>Keep reading</h2><p>See all <a href="/services">website development services</a>, the <a href="/blog">guides for business owners</a> and <a href="/website-development-questions">answers to common questions</a>.</p></div></section>'
+    PAGES.append(q)
+for p in PAGES:
+    if p["file"]=="ecommerce-website-development":
+        p["title"]="E-commerce Website Developer in India | Tejweb Studio";p["crumb"]="E-commerce Website Development"
+        p["desc"]="E-commerce website development by Tejweb Studio in Kolkata: online stores with product pages, cart and checkout flow, built to be responsive."
+for s in C.SERVICES:
+    q=dict(s);q["file"]=s["slug"];q["kind"]="hub" if s.get("hub") else "service";q["type"]="CollectionPage" if s.get("hub") else "WebPage"
+    q["parent"]=[] if s.get("hub") else [("Services","/services")];q["body"]=sections(s["sections"])+('' if s.get("hub") else sections([HOW]));PAGES.append(q)
+for a in C.ARTICLES:
+    q=dict(a);q["file"]=a["slug"];q["kind"]="article";q["type"]="Article";q["parent"]=[("Guides","/blog")];q["body"]=sections(a["sections"],"article")
+    q["pub"]="2026-10-14" if a["slug"]=="website-cost-factors" else TODAY;PAGES.append(q)
+def plain(t):return re.sub(r"\s+"," ",re.sub(r"<[^>]+>","",t)).strip()
+PAGES.append(dict(file="website-development-questions",kind="questions",type="WebPage",title="Website Development Questions Answered | Tejweb Studio",crumb="Website development questions",parent=[],
+ desc="Straight answers to common questions about website developers in Kolkata, affordable website development in India, e-commerce and custom websites.",
+ h1="Website Development Questions, Answered",lead="Direct answers to questions business owners ask before hiring a website developer. They are written to be useful whoever you choose, and they do not rank Tejweb Studio above other developers.",
+ body="".join(f"<section><div class=w><h2>{E(q)}</h2><p>{a}</p></div></section>" for q,a in C.QUESTIONS),
+ faqs=[(q,plain(a)) for q,a in C.QUESTIONS],related=["services","website-developer-kolkata","blog"]))
+arts=[p for p in PAGES if p["kind"]=="article"]
+PAGES.append(dict(file="blog",kind="blog",type="CollectionPage",title="Website Guides for Business Owners | Tejweb Studio Blog",crumb="Guides",parent=[],
+ desc="Practical, plain-language guides on website cost, choosing a developer, redesigns, landing pages, speed and SEO basics, from Tejweb Studio in Kolkata.",
+ h1="Website Guides for Business Owners",lead="Practical guides based on the questions customers ask before building a website. Each one explains the options in plain language, without hype or empty promises.",
+ body="<section><div class=w>"+"".join(f'<article class="card"><h2><a href="/{a["file"]}">{E(a["h1"])}</a></h2><p>{E(a["desc"])}</p></article>' for a in arts)+"</div></section>",faqs=[],related=["services","website-development-questions","about"]))
+NAMES={p["file"]:(p["crumb"],"/"+p["file"]) for p in PAGES}
+CSS=re.sub(r"\s+"," ",open("tools/page.css").read())+" .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}.card h2{font-size:1.2rem;margin:0 0 6px}.card p{margin:0}article h3{margin-top:18px}"
 def build(p):
-    url=f"{D}/{p['slug'].split('/')[-1]}";pid=url+"#webpage"
+    url=f"{D}/{p['file']}";pid=url+"#webpage";kind=p["kind"]
     page={"@type":p["type"] if p["type"]!="Article" else "WebPage","@id":pid,"url":url,"name":p["title"],"description":p["desc"],"isPartOf":{"@id":WEB_ID},"breadcrumb":{"@id":url+"#crumbs"},"about":{"@id":ORG_ID}}
-    g=[ORG,PER,WEB,page,{"@type":"BreadcrumbList","@id":url+"#crumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":D+"/"},{"@type":"ListItem","position":2,"name":p["crumb"],"item":url}]}]
-    if p["type"]=="Article":g.append({"@type":"Article","@id":url+"#article","mainEntityOfPage":{"@id":pid},"headline":p["h1"],"description":p["desc"],"author":{"@id":PER_ID},"publisher":{"@id":ORG_ID},"datePublished":TODAY,"dateModified":TODAY,"url":url})
-    if p.get("service"):g.append({"@type":"Service","@id":url+"#service","name":p["service"][0],"description":p["service"][1],"provider":{"@id":ORG_ID},"areaServed":{"@type":"City","name":"Kolkata"} if "kolkata" in p["slug"] else None,"url":url})
-    g[-1]={k:v for k,v in g[-1].items() if v is not None} if p.get("service") else g[-1]
-    g.append({"@type":"FAQPage","@id":url+"#faq","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in p["faqs"]]})
-    import urllib.parse
-    wa_ctx="https://wa.me/917595986787?text="+urllib.parse.quote("Hello Tej Web Studio, I am interested in "+p["crumb"]+". Please share more details.")
-    rel="".join(f'<a href="{NAMES[r][1]}">{E(NAMES[r][0])}</a>' for r in p["rel"])
+    crumbs=[("Home",D+"/")]+[(n,D+u) for n,u in p.get("parent",[])]+[(p["crumb"],url)]
+    g=[ORG,PER,WEB,page,{"@type":"BreadcrumbList","@id":url+"#crumbs","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":u} for i,(n,u) in enumerate(crumbs)]}]
+    if kind=="article":
+        pub=p.get("pub",TODAY);g.append({"@type":"Article","@id":url+"#article","mainEntityOfPage":{"@id":pid},"headline":p["h1"],"description":p["desc"],"author":{"@id":PER_ID},"publisher":{"@id":ORG_ID},"datePublished":pub,"dateModified":TODAY,"url":url})
+    if p.get("service"):
+        sv={"@type":"Service","@id":url+"#service","name":p["service"][0],"description":p["service"][1],"provider":{"@id":ORG_ID},"url":url}
+        if "kolkata" in p["file"]:sv["areaServed"]={"@type":"City","name":"Kolkata"}
+        g.append(sv)
+    if kind in("blog","hub"):
+        items=[x for x in PAGES if (x["kind"]=="article" if kind=="blog" else x["kind"] in("service","local"))]
+        g.append({"@type":"ItemList","@id":url+"#list","itemListElement":[{"@type":"ListItem","position":i+1,"url":f"{D}/{x['file']}","name":x["crumb"]} for i,x in enumerate(items)]})
+    if p.get("faqs"):g.append({"@type":"FAQPage","@id":url+"#faq","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in p["faqs"]]})
+    rel="".join(f'<a href="{NAMES[r][1]}">{E(NAMES[r][0])}</a>' for r in p.get("related",[]) if r in NAMES)
+    wa="https://wa.me/917595986787?text="+urllib.parse.quote("Hello Tej Web Studio, I am interested in "+p["crumb"]+". Please share more details.")
+    byline=""
+    if kind=="article":
+        pub=p.get("pub",TODAY);byline=f"<p>By <a href='/about'>Tejpratap</a>, founder of Tejweb Studio. Published {pub}"+(f". Updated {TODAY}" if pub!=TODAY else "")+".</p>"
+    crumb_html=" / ".join(f'<a href="{u[len(D):] or "/"}">{E(n)}</a>' for n,u in crumbs[:-1])+f' / <span>{E(p["crumb"])}</span>'
+    faq_html="<section><div class=w><h2>Frequently asked questions</h2>"+"".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q,a in p["faqs"])+"</div></section>" if p.get("faqs") and kind!="questions" else ""
     out=f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{E(p["title"])}</title>
 <meta name="description" content="{E(p["desc"])}">
 <link rel="canonical" href="{url}">
-<meta property="og:type" content="{"article" if p["type"]=="Article" else "website"}"><meta property="og:site_name" content="Tejweb Studio"><meta property="og:title" content="{E(p["title"])}"><meta property="og:description" content="{E(p["desc"])}"><meta property="og:url" content="{url}"><meta property="og:image" content="{D}/og-image.png">
+<meta property="og:type" content="{"article" if kind=="article" else "website"}"><meta property="og:site_name" content="Tejweb Studio"><meta property="og:title" content="{E(p["title"])}"><meta property="og:description" content="{E(p["desc"])}"><meta property="og:url" content="{url}"><meta property="og:image" content="{D}/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(p["title"])}"><meta name="twitter:description" content="{E(p["desc"])}"><meta name="twitter:image" content="{D}/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>{CSS}</style>
 <script type="application/ld+json">{json.dumps({"@context":"https://schema.org","@graph":g},ensure_ascii=False)}</script></head>
-<body><header><div class="w nav"><a class="logo" href="/"><i aria-hidden="true"></i>Tejweb Studio</a><nav aria-label="Main"><a href="/#services">Services</a><a href="/#portfolio">Portfolio</a><a href="/#pricing">Pricing</a><a href="/about">About</a><a href="/#contact">Contact</a></nav><a class="btn pri" href="/#/start-project">Start a Project</a></div></header>
-<main><section class="hero"><div class="w"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <span>{E(p["crumb"])}</span></nav><h1>{E(p["h1"])}</h1><p class="lead">{E(p["lead"])}</p>{"<p>By <a href='/about'>Tejpratap</a>, founder of Tejweb Studio. Published "+TODAY+".</p>" if p["type"]=="Article" else ""}<div class="row"><a class="btn pri" href="/#contact">Get Free Consultation</a><a class="btn" href="/#pricing">See pricing</a></div></div></section>
+<body><header><div class="w nav"><a class="logo" href="/"><i aria-hidden="true"></i>Tejweb Studio</a><nav aria-label="Main"><a href="/services">Services</a><a href="/#portfolio">Portfolio</a><a href="/#pricing">Pricing</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/#contact">Contact</a></nav><a class="btn pri" href="/#/start-project">Start a Project</a></div></header>
+<main><section class="hero"><div class="w"><nav class="crumb" aria-label="Breadcrumb">{crumb_html}</nav><h1>{E(p["h1"])}</h1><p class="lead">{E(p["lead"])}</p>{byline}<div class="row"><a class="btn pri" href="/#contact">Get Free Consultation</a><a class="btn" href="/#calculator">Request a Quote</a></div></div></section>
 {p["body"]}
-<section><div class="w"><h2>Frequently asked questions</h2>{"".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q,a in p["faqs"])}</div></section>
+{faq_html}
 <section><div class="w"><h2>Related pages</h2><div class="rel">{rel}</div></div></section></main>
-<footer><div class="w"><p><a href="/">Home</a><a href="/website-developer-kolkata">Website Developer in Kolkata</a><a href="/about">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer><script src="/attribution.js" defer></script><script src="/chat-widget.js" defer></script></body></html>'''
-    return out.replace('href="https://wa.me/917595986787"','href="'+wa_ctx+'"')
-for p in P:
-    open(p["slug"].split("/")[-1]+".html","w").write(build(p))
-urls=[D+"/"]+[f"{D}/{p['slug'].split('/')[-1]}" for p in P]
+<footer><div class="w"><p><a href="/">Home</a><a href="/services">Services</a><a href="/blog">Blog</a><a href="/website-developer-kolkata">Website Developer in Kolkata</a><a href="/website-development-questions">Questions answered</a><a href="/about">About</a><a href="/#/privacy">Privacy Policy</a><a href="/#/terms">Terms and Conditions</a><a href="https://wa.me/917595986787" rel="noopener noreferrer">WhatsApp</a></p><p>© Tejweb Studio, Kolkata</p></div></footer><script src="/attribution.js" defer></script><script src="/chat-widget.js" defer></script></body></html>'''
+    return out.replace('href="https://wa.me/917595986787"','href="'+wa+'"')
+for f in os.listdir("."):
+    if f.endswith(".html") and f not in("index.html","admin.html","404.html") and f[:-5] not in {p["file"] for p in PAGES}:os.remove(f)
+for p in PAGES:open(p["file"]+".html","w").write(build(p))
+urls=[D+"/"]+[f"{D}/{p['file']}" for p in PAGES]
 open("sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls)+"</urlset>\n")
-print(len(P),"pages written; sitemap has",len(urls),"urls")
+def line(p):return f"- [{p['crumb']}]({D}/{p['file']}): {p['desc']}"
+open("llms.txt","w").write(f"""# Tejweb Studio
+
+> Tejweb Studio is a website development studio run by its founder, Tejpratap, in Kolkata, India. It builds business websites, e-commerce stores, custom websites, website redesigns, landing pages, healthcare and booking websites, custom web applications and SaaS products, and offers website maintenance.
+
+## Key pages
+- [Home]({D}/): services, pricing, development process, FAQ, free consultation and demo request forms
+"""+"\n".join(line(p) for p in PAGES if p["kind"] in("hub","local","service","about","questions"))+"""
+
+## Guides
+"""+"\n".join(line(p) for p in arts)+f"""
+- [All guides]({D}/blog)
+
+## Facts
+- Founder: Tejpratap
+- Location: Kolkata, India
+- Contact: WhatsApp +91 75959 86787 (https://wa.me/917595986787)
+- Pricing: starting prices are published in the pricing section of the homepage (at the time of writing: {C.PRICES}). The final price is confirmed in a written quote. Hosting and domain are not included.
+- Portfolio: real projects are listed on the homepage as they are published. This file does not list any.
+
+## Not for indexing
+- /admin is a private admin login.
+""")
+rw="".join(f'[[redirects]]\n  from = "/{p["file"]}"\n  to = "/{p["file"]}.html"\n  status = 200\n\n' for p in PAGES)
+old={"/services/business-website-development":"/business-website-development","/services/ecommerce-website-development":"/ecommerce-website-development","/services/custom-web-application-development":"/custom-web-application-development","/blog/website-cost-factors":"/website-cost-factors"}
+rd="".join(f'[[redirects]]\n  from = "{a}"\n  to = "{b}"\n  status = 301\n  force = true\n\n[[redirects]]\n  from = "{a}/"\n  to = "{b}"\n  status = 301\n  force = true\n\n' for a,b in old.items())
+rd+='[[redirects]]\n  from = "/index.html"\n  to = "/"\n  status = 301\n  force = true\n\n[[redirects]]\n  from = "https://www.tejwebstudio.online/*"\n  to = "https://tejwebstudio.online/:splat"\n  status = 301\n  force = true\n\n'
+open("netlify.toml","w").write('''[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+
+# 301 redirects for old addresses (keeps links and search visibility)
+'''+rd+"# Clean URLs for the flat page files (explicit, so they work whatever the Pretty URLs setting is)\n"+rw)
+# homepage structured data comes from the same organisation definition as every other page
+ix=open("index.html").read()
+ttl=re.search(r"<title>([^<]*)",ix).group(1);dsc=re.search(r'name="description" content="([^"]*)"',ix).group(1)
+home={"@type":"WebPage","@id":D+"/#webpage","url":D+"/","name":html.unescape(ttl),"description":html.unescape(dsc),"isPartOf":{"@id":WEB_ID},"about":{"@id":ORG_ID}}
+ld=json.dumps({"@context":"https://schema.org","@graph":[ORG,PER,WEB,home]},ensure_ascii=False)
+ix=re.sub(r'<script type="application/ld\+json">.*?</script>',lambda m:'<script type="application/ld+json">'+ld+'</script>',ix,count=1,flags=re.S)
+open("index.html","w").write(ix)
+print(len(PAGES),"pages;",len(arts),"articles; sitemap",len(urls),"urls")
